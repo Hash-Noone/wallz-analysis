@@ -1,6 +1,7 @@
 import { replay } from './engine.js';
 
 export const STORAGE = 'wallz-games-v1';
+export const copyCloudReview = game => ({ ...game, id: crypto.randomUUID(), name: `${game.name} (cloud copy)`.slice(0, 80), created: new Date().toISOString() });
 const keyFor = id => `${STORAGE}:${id}`;
 function valid(game) {
   try { return game && typeof game.id === 'string' && typeof game.name === 'string' && Array.isArray(game.moves) && game.moves.length <= 1000 && replay(game.moves); } catch { return false; }
