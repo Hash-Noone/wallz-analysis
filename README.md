@@ -5,6 +5,7 @@ A responsive Quoridor / Wallz review workspace called **Escape**, with a real 9Ã
 ## Using Escape
 
 - **Game review:** use Start review / Next move, the replay arrows, or the move list. The coach, evaluation chart, and accuracy summary sit beside the board; Analysis opens candidate continuations.
+- **Phone review:** a scrollable move ribbon sits above the player cards and board, with the evaluation bar down the side. The evaluation chart and large replay controls sit below; Play/Pause and the speed button replay the game, while Summary opens the coach/accuracy details and the branch button opens Analysis. No clocks or ratings are invented for imported notation without timing/player metadata.
 - **Import game:** use the labeled button at the top of Game review or in the main navigation. Choose a `.json` / `.txt` file or paste notation, then select Import and review. Escape exports and older version-1 Wallz JSON exports are compatible.
 - **Movement:** tap your round pawn to select it, then tap an outlined legal destination. For walls, choose Horizontal or Vertical and tap a board gap. Illegal moves, overlaps, and path-blocking walls remain prohibited.
 - **Puzzles:** choose a challenge, play its tactic, and use Hint, Show solution, or Retry. Both equivalent defensive walls and diagonal-jump solutions are accepted. Solved progress stays on this device; unavailable storage falls back to session progress.
