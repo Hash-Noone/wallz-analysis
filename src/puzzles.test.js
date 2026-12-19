@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PUZZLES, loadPuzzleProgress } from './puzzles.js';
+import { PUZZLES, loadPuzzleProgress, savePuzzleProgress } from './puzzles.js';
 import { applyMove, distance, legalPawnMoves, notation, parseNotation, winningMoves } from './engine.js';
 
 test('every curated puzzle solution is legal, preserves paths, and fulfills its tactic', () => {
@@ -19,4 +19,15 @@ test('puzzle progress ignores unknown IDs, duplicates, malformed and unavailable
   assert.deepEqual(loadPuzzleProgress({ getItem: () => '["last-step","fake","last-step"]' }), ['last-step']);
   for (const value of ['{}', 'null', 'bad JSON']) assert.deepEqual(loadPuzzleProgress({ getItem: () => value }), []);
   assert.deepEqual(loadPuzzleProgress({ getItem() { throw new Error('blocked'); } }), []);
+});
+
+test('stale tabs save independent solves without overwriting progress', () => {
+  const records = new Map(), shelf = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const firstTab = loadPuzzleProgress(shelf), secondTab = loadPuzzleProgress(shelf);
+  savePuzzleProgress('last-step', firstTab, shelf);
+  savePuzzleProgress('other-edge', secondTab, shelf);
+  assert.deepEqual(loadPuzzleProgress(shelf), ['last-step', 'other-edge']);
+  assert.equal(records.size, 2);
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  assert.deepEqual(savePuzzleProgress('other-edge', ['last-step'], blocked), { progress: ['last-step', 'other-edge'], persisted: false });
 });

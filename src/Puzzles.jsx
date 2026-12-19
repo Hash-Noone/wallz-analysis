@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@devin/ds-kit';
 import { ArrowRight, Check, Lightbulb, Puzzle, RotateCcw, Trophy } from 'lucide-react';
 import Board from './Board.jsx';
 import { applyMove, notation, parseNotation } from './engine.js';
-import { PUZZLES, loadPuzzleProgress } from './puzzles.js';
+import { PUZZLES, loadPuzzleProgress, savePuzzleProgress } from './puzzles.js';
 
 export default function Puzzles() {
   const [index, setIndex] = useState(0), [state, setState] = useState(PUZZLES[0].state);
@@ -11,6 +11,15 @@ export default function Puzzles() {
   const [tool, setTool] = useState('pawn'), [hint, setHint] = useState(false), [solution, setSolution] = useState(false);
   const [feedback, setFeedback] = useState(null), [lastMove, setLastMove] = useState(null), [storageWarning, setStorageWarning] = useState(false);
   const puzzle = PUZZLES[index], player = puzzle.state.turn === 0 ? 'Sage' : 'Terracotta';
+  useEffect(() => {
+    const sync = event => {
+      if (event.key === null || event.key === 'escape-puzzles-v1' || event.key.startsWith('escape-puzzle-v1:')) {
+        setProgress(current => [...new Set([...current, ...loadPuzzleProgress()])]);
+      }
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   function choose(next) {
     setIndex(next); setState(PUZZLES[next].state); setSolved(false); setTool('pawn');
     setHint(false); setSolution(false); setFeedback(null); setLastMove(null);
@@ -23,8 +32,8 @@ export default function Puzzles() {
       setFeedback({ ok: false, text: `${notation(move)} is legal, but it doesn't solve this puzzle. ${puzzle.goal} Try again.` }); return;
     }
     setState(next); setLastMove(move); setSolved(true); setFeedback({ ok: true, text: puzzle.explanation });
-    const saved = [...new Set([...progress, puzzle.id])]; setProgress(saved);
-    try { localStorage.setItem('escape-puzzles-v1', JSON.stringify(saved)); } catch { setStorageWarning(true); }
+    const saved = savePuzzleProgress(puzzle.id, progress); setProgress(saved.progress);
+    if (!saved.persisted) setStorageWarning(true);
   }
   return <>
     <div className="page-heading"><div><div className="eyebrow">TRAIN YOUR NEXT MOVE</div><h1>Puzzles</h1><p>Six hand-picked tactics. One idea at a time.</p></div><div className="puzzle-progress"><Trophy size={19}/><strong>{progress.length} / {PUZZLES.length}</strong><span>solved on this device</span></div></div>

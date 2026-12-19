@@ -38,7 +38,19 @@ export const PUZZLES = [
 
 export function loadPuzzleProgress(storage) {
   try {
-    const saved = JSON.parse((storage ?? globalThis.localStorage).getItem('escape-puzzles-v1') || '[]');
-    return Array.isArray(saved) ? [...new Set(saved.filter(id => PUZZLES.some(p => p.id === id)))] : [];
+    const shelf = storage ?? globalThis.localStorage;
+    let legacy = [];
+    try { const saved = JSON.parse(shelf.getItem('escape-puzzles-v1') || '[]'); if (Array.isArray(saved)) legacy = saved; } catch { /* Ignore a malformed legacy list. */ }
+    return PUZZLES.filter(p => legacy.includes(p.id) || shelf.getItem(`escape-puzzle-v1:${p.id}`) === 'solved').map(p => p.id);
   } catch { return []; }
+}
+
+export function savePuzzleProgress(id, current, storage) {
+  const progress = [...new Set([...current, ...loadPuzzleProgress(storage), id])].filter(value => PUZZLES.some(p => p.id === value));
+  try {
+    // Independent completion records cannot overwrite another tab's solve.
+    if (!PUZZLES.some(p => p.id === id)) return { progress, persisted: false };
+    (storage ?? globalThis.localStorage).setItem(`escape-puzzle-v1:${id}`, 'solved');
+    return { progress, persisted: true };
+  } catch { return { progress, persisted: false }; }
 }
