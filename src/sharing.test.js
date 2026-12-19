@@ -61,12 +61,20 @@ test('imports accept Escape links and complete share messages but never fetch un
   assert.deepEqual(importReplayInput(url).game.moves.map(notation), game.moves.map(notation));
 });
 
-test('the copied Replay footer round-trips titles containing braces, URLs or both', () => {
-  for (const name of ['{Tournament}', 'Review https://example.test', '{See https://example.test}']) {
+test('copied messages round-trip titles containing braces, URLs and embedded newlines', () => {
+  for (const name of ['{Tournament}', 'Review https://example.test', '{See https://example.test}', '  Review\nhttps://example.test\nReplay:\ntext  ']) {
     const game = { ...demoGame(), name }, url = createReplayLink(game, 7, base);
     const shared = importReplayInput(`${replayShareText(game)}\n${url}`);
     assert.equal(shared.game.name, name);
     assert.equal(shared.cursor, 7);
     assert.deepEqual(shared.game.moves, game.moves);
   }
+});
+
+test('multiple copied messages never silently import only the last replay', () => {
+  const first = demoGame(), second = { ...demoGame(), name: '{Second game}', moves: demoGame().moves.slice(0, 6) };
+  const messages = [first, second].map(game => `${replayShareText(game)}\n${createReplayLink(game, 3, base)}`);
+  assert.throws(() => importReplayInput(messages.join('\n\n')));
+  assert.throws(() => importReplayInput(messages.reverse().join('\n')));
+  assert.equal(importReplayInput(messages[0].replace(/\n/g, '\r\n')).cursor, 3);
 });

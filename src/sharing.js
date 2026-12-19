@@ -44,10 +44,11 @@ export function loadReplayLocation(input) {
 
 export function importReplayInput(input) {
   const text = input.trim();
-  // Copy message has an explicit final footer. Titles may contain JSON-like
-  // text or other URLs, neither of which should change the replay we import.
-  const footer = /(?:^|\r?\n)Replay:[ \t]*\r?\n(https?:\/\/[^\s<>]+)[ \t]*$/.exec(text);
-  const links = footer ? [footer[1]] : text.startsWith('{') ? null : text.match(/https?:\/\/[^\s<>]+/g);
+  // Recognize the complete Copy message format, not an arbitrary final
+  // footer. This tolerates URLs/braces in titles but never drops a prior game.
+  const lines = text.split(/\r?\n/);
+  const message = lines.length === 4 && lines[2] === 'Replay:' && /^https?:\/\/[^\s<>]+$/.test(lines[3]);
+  const links = message ? [lines[3]] : text.startsWith('{') ? null : text.match(/https?:\/\/[^\s<>]+/g);
   if (links) {
     if (links.length !== 1) throw new Error('Paste one replay link at a time.');
     const shared = readReplayLink(links[0]);
@@ -60,5 +61,6 @@ export function importReplayInput(input) {
 export function replayShareText(game) {
   const end = replay(game.moves).at(-1);
   const result = end.winner === null ? 'Review this Escape game.' : `${end.winner === 0 ? 'Sage' : 'Terracotta'} won with ${end.stock[end.winner]} ${end.stock[end.winner] === 1 ? 'wall' : 'walls'} left.`;
-  return `${game.name}\n${result}\nReplay:`;
+  const title = String(game.name || 'Escape game').replace(/\s+/g, ' ').trim() || 'Escape game';
+  return `${title}\n${result}\nReplay:`;
 }
