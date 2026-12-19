@@ -34,6 +34,7 @@ test('sample, notation, and JSON imports replay identically and reject malformed
   const game = demoGame(); assert.equal(replay(game.moves).length, 21);
   assert.equal(importGame('1. e2 e8 2. e3 e7').moves.length, 4);
   assert.equal(importGame('{"name":"Test","moves":["e2","e8"]}').name, 'Test');
+  assert.equal(importGame('{"version":1,"name":"New game","moves":[]}').moves.length, 0);
   for (const input of ['', '1.', '{"moves":[]}', 'e5', 'z3', '{', '{"moves":[null]}', '{"moves":[{"type":"wall","x":8,"y":0,"o":"v"}]}']) assert.throws(() => importGame(input));
 });
 test('analysis returns legal ranked candidates and never changes the source position', () => {
