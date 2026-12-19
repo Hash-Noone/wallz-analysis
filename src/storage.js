@@ -6,8 +6,9 @@ const keyFor = id => `${STORAGE}:${id}`;
 function valid(game) {
   try { return game && typeof game.id === 'string' && typeof game.name === 'string' && Array.isArray(game.moves) && game.moves.length <= 1000 && replay(game.moves); } catch { return false; }
 }
-export function loadGames(storage = globalThis.localStorage) {
+export function loadGames(storage) {
   try {
+    storage ??= globalThis.localStorage;
     let legacy = [];
     try { const value = JSON.parse(storage.getItem(STORAGE) || '[]'); if (Array.isArray(value)) legacy = value.filter(valid); } catch { /* A broken legacy entry must not hide per-game saves. */ }
     const merged = new Map(legacy.map(game => [game.id, game]));

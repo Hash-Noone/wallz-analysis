@@ -4,6 +4,11 @@ import { loadGames, updateGames, copyCloudReview, STORAGE } from './storage.js';
 import { parseNotation } from './engine.js';
 function memoryStorage() { const values = new Map(); return { get length() { return values.size; }, key: n => [...values.keys()][n], getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }; }
 const game = id => ({ id, name: id, created: '2026-12-19T00:00:00Z', moves: [] });
+test('blocked localStorage getters leave the workspace shelf empty instead of crashing', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('Storage blocked'); } });
+  try { assert.deepEqual(loadGames(), []); } finally { if (original) Object.defineProperty(globalThis, 'localStorage', original); else delete globalThis.localStorage; }
+});
 test('separate browser tabs add games without clobbering an earlier save', () => {
   const storage = memoryStorage();
   const staleA = loadGames(storage), staleB = loadGames(storage); assert.equal(staleA.length + staleB.length, 0);
