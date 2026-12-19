@@ -56,7 +56,7 @@ export default function App() {
   }, [positionCursor, reviewMoves.length]);
   function go(n) { setCursor(n); setBranch(null); setHint(false); if (mode === 'play' && n !== game.moves.length) setMode('review'); }
   function navigate(n, automatic = false) { if (!automatic) setAutoplay(false); const target = Math.max(0, Math.min(navLength, n)); if (branch) { setBranch({ ...branch, cursor: target }); setHint(false); setTool('pawn'); } else go(target); }
-  function reviewGo(n) { if (branch) navigate(Math.max(0, n - branch.base)); else go(n); }
+  function reviewGo(n) { navigate(branch ? Math.max(0, n - branch.base) : n); }
   function play(move) {
     if (thinking || state.winner !== null) return;
     try { applyMove(state, move); } catch (e) { showToast(e.message); return; }
