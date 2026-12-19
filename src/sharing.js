@@ -44,14 +44,15 @@ export function loadReplayLocation(input) {
 
 export function importReplayInput(input) {
   const text = input.trim();
-  if (!text.startsWith('{')) {
-    const links = text.match(/https?:\/\/[^\s<>]+/g);
-    if (links) {
-      if (links.length !== 1) throw new Error('Paste one replay link at a time.');
-      const shared = readReplayLink(links[0]);
-      if (shared) return shared;
-      throw new Error('This is not an Escape replay link. Barricade and Wallz links are not supported yet; use a game export or paste moves.');
-    }
+  // Copy message has an explicit final footer. Titles may contain JSON-like
+  // text or other URLs, neither of which should change the replay we import.
+  const footer = /(?:^|\r?\n)Replay:[ \t]*\r?\n(https?:\/\/[^\s<>]+)[ \t]*$/.exec(text);
+  const links = footer ? [footer[1]] : text.startsWith('{') ? null : text.match(/https?:\/\/[^\s<>]+/g);
+  if (links) {
+    if (links.length !== 1) throw new Error('Paste one replay link at a time.');
+    const shared = readReplayLink(links[0]);
+    if (shared) return shared;
+    throw new Error('This is not an Escape replay link. Barricade and Wallz links are not supported yet; use a game export or paste moves.');
   }
   return { game: importGame(input), cursor: null };
 }

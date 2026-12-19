@@ -60,3 +60,13 @@ test('imports accept Escape links and complete share messages but never fetch un
   assert.throws(() => importReplayInput(`${url}\n${url}`), /one replay link/);
   assert.deepEqual(importReplayInput(url).game.moves.map(notation), game.moves.map(notation));
 });
+
+test('the copied Replay footer round-trips titles containing braces, URLs or both', () => {
+  for (const name of ['{Tournament}', 'Review https://example.test', '{See https://example.test}']) {
+    const game = { ...demoGame(), name }, url = createReplayLink(game, 7, base);
+    const shared = importReplayInput(`${replayShareText(game)}\n${url}`);
+    assert.equal(shared.game.name, name);
+    assert.equal(shared.cursor, 7);
+    assert.deepEqual(shared.game.moves, game.moves);
+  }
+});
