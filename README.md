@@ -19,12 +19,12 @@ Open http://localhost:4173. For frontend development, keep the API server runnin
 - Legal pawn steps, straight jumps, blocked-jump diagonals, walls, path preservation, inventory, and win detection.
 - Pass-and-play or computer practice with automatic local saving.
 - Replay every ply, flip the board, show shortest paths, and export/import games.
-- Compare three candidate lines, each up to four plies, and branch without changing the original game. Kept variations last for the current analysis session; export covers the main game.
+- Compare three candidate lines, each up to four plies, and branch without changing the original game. Replay variations with the buttons or arrow keys without deleting moves; playing from an earlier position replaces its continuation. Kept variations can be removed and last for the current analysis session; export covers the main game.
 - Google-linked cloud review shelf with verified ID tokens, HTTP-only sessions, CSRF validation, and per-account SQLite ownership.
 
 ## Honest analysis
 
-This is a **shortest-path heuristic**, not a solved or deep-search Quoridor engine. A score compares route lengths, wall stock (0.18 points per wall), and tempo (0.25). Positive favors Sage. Terminal wins score ±20. Routes ignore pawn occupancy; legal move generation handles jumps separately. Candidate moves are ranked one ply at a time, and displayed continuations repeatedly pick the same local heuristic. Accuracy measures agreement with it, not a calibrated skill rating or win probability.
+This is a **shortest-path heuristic**, not a solved or deep-search Quoridor engine. A score compares route lengths, wall stock (0.18 points per wall), and tempo (0.25). All displayed scores use Sage's perspective: positive favors Sage, negative favors Terracotta. Terminal wins score ±20. Routes ignore pawn occupancy; legal move generation handles jumps separately. Candidate ranking checks for immediate wins and immediate winning replies before comparing the local heuristic. Candidate scores include those reply checks while the board bar describes the current position. Displayed continuations repeatedly pick the same policy. Accuracy measures agreement with it, not a calibrated skill rating or win probability.
 
 ## Google-linked reviews
 
@@ -33,7 +33,7 @@ No Gmail inbox permissions are requested. The app uses Google only to identify a
 1. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), configure the Google Auth Platform consent screen and create an **OAuth client → Web application**.
 2. Add the exact app origin (scheme + hostname + port where applicable) to **Authorized JavaScript origins**. For local development add `http://localhost:4173` and `http://localhost:5173`. Preview domains may need a custom authorized domain or Google-approved hostname; do not assume an embedded preview is an approved OAuth origin.
 3. Set `GOOGLE_CLIENT_ID` to the public web client ID, then restart the Node server. No client secret is needed for Google Identity Services ID-token sign-in.
-4. Open **Google-linked reviews**, sign in, and choose **Save current review**. Other browsers signed into the same Google account can open that saved review.
+4. Open **Google-linked reviews**, sign in, and choose **Save current review**. Other browsers signed into the same Google account can open that saved review. Opening saves an independent local copy so older cloud snapshots cannot replace newer local progress.
 
 Without a client ID, the UI clearly shows setup is required; local games and import/export still work. The real Google consent/sign-in flow needs configured credentials and an authorized origin to verify end to end.
 

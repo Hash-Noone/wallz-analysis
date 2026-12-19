@@ -56,7 +56,7 @@ export function applyMove(state, move) {
   if (state.winner !== null) throw new Error('This game has finished.');
   if (move.type !== 'pawn' && move.type !== 'wall') throw new Error('Unknown move type.');
   if (move.type === 'wall') { const error = wallError(state, move); if (error) throw new Error(error); }
-  else if (!legalPawnMoves(state).some(m => same(m, move))) throw new Error('Choose a highlighted square to move your pawn.');
+  else if (!legalPawnMoves(state).some(m => same(m, move))) throw new Error('A pawn must move one orthogonal square or make a legal jump over the opposing pawn.');
   const next = { ...state, pawns: state.pawns.map(p => ({ ...p })), stock: [...state.stock], walls: [...state.walls], turn: 1 - state.turn };
   if (move.type === 'pawn') { next.pawns[state.turn] = { x: move.x, y: move.y }; if (move.y === (state.turn === 0 ? 0 : 8)) next.winner = state.turn; }
   else { next.walls.push({ x: move.x, y: move.y, o: move.o }); next.stock[state.turn]--; }
@@ -76,13 +76,24 @@ export function evaluate(state) {
 }
 export function analyze(state) {
   const sign = state.turn === 0 ? 1 : -1;
-  return allMoves(state).map(move => { const next = applyMove(state, move); return { move, score: evaluate(next) * sign }; }).sort((a, b) => b.score - a.score);
+  return allMoves(state).map(move => { const next = applyMove(state, move); return { move, score: next.winner === state.turn ? 20 : winningMoves(next).length ? -20 : evaluate(next) * sign }; }).sort((a, b) => b.score - a.score);
+}
+export const winningMoves = state => legalPawnMoves(state).filter(move => move.y === (state.turn === 0 ? 0 : 8));
+export function explainMove(state, move, loss = 0) {
+  const next = applyMove(state, move), wins = winningMoves(state), from = state.pawns[state.turn];
+  if (next.winner !== null) return `${notation(move)} reaches the far edge and wins immediately.`;
+  if (wins.length) return `Missed an immediate win: ${wins.map(notation).join(' or ')} reaches the far edge. ${notation(move)} lets the game continue.`;
+  const reply = winningMoves(next)[0];
+  if (reply) return `${notation(move)} allows the opponent to win immediately with ${notation(reply)}. Block that goal route instead.`;
+  if (move.type === 'pawn' && Math.abs(move.x - from.x) + Math.abs(move.y - from.y) > 1) return `Jump from ${notation({ ...from, type: 'pawn' })} to ${notation(move)} over the opposing pawn${move.x !== from.x && move.y !== from.y ? '; the straight jump is blocked' : ''}. ${loss >= .9 ? 'Compare the suggested alternatives for a stronger route.' : 'This uses the legal jump to change your route.'}`;
+  if (loss >= .9) return `${notation(move)} gives up ${loss.toFixed(1)} path points against the top suggestion. Compare the alternate route.`;
+  return move.type === 'wall' ? `${notation(move)} changes the routes. A wall should delay your opponent more than it delays you.` : `${notation(move)} moves your pawn along a legal route. Compare both distances and watch for the next goal threat.`;
 }
 export function assess(state, move, ranked = analyze(state)) {
   if (!ranked.length) return { label: 'Good', loss: 0, accuracy: 100 };
   const chosen = ranked.find(r => moveKey(r.move) === moveKey(move));
   const loss = Math.max(0, ranked[0].score - (chosen?.score ?? ranked[0].score));
-  return { label: loss < 0.15 ? 'Best' : loss < 0.9 ? 'Good' : loss < 1.9 ? 'Inaccuracy' : loss < 3 ? 'Mistake' : 'Blunder', loss, accuracy: Math.round(100 * Math.exp(-loss * 0.32)) };
+  return { label: loss < 0.15 ? 'Best' : loss < 0.9 ? 'Good' : loss < 1.9 ? 'Inaccuracy' : loss < 3 ? 'Mistake' : 'Blunder', loss, accuracy: Math.round(100 * Math.exp(-loss * 0.32)), explanation: explainMove(state, move, loss) };
 }
 export const notation = m => `${String.fromCharCode(97 + m.x)}${9 - m.y}${m.type === 'wall' ? m.o.toUpperCase() : ''}`;
 export function parseNotation(token) {
@@ -96,7 +107,7 @@ export function importGame(input) {
   let data;
   if (input.trim().startsWith('{')) { try { data = JSON.parse(input); } catch { throw new Error('Invalid JSON game file.'); } }
   else { data = { name: 'Imported game', moves: input.replace(/\d+\.(\.\.)?/g, ' ').split(/[\s,;]+/).filter(Boolean).map(parseNotation) }; }
-  if (!Array.isArray(data.moves) || data.moves.length > 1000) throw new Error('Provide a game with up to 1,000 moves.');
+  if (!Array.isArray(data.moves) || !data.moves.length || data.moves.length > 1000) throw new Error('Provide a game with 1 to 1,000 moves.');
   const moves = data.moves.map(m => typeof m === 'string' ? parseNotation(m) : m);
   if (moves.some(m => !m || !Number.isInteger(m.x) || !Number.isInteger(m.y))) throw new Error('Each move needs valid board coordinates.');
   replay(moves);
