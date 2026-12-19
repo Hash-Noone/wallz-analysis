@@ -72,7 +72,9 @@ export function allMoves(state) {
 }
 export function evaluate(state) {
   if (state.winner !== null) return state.winner === 0 ? 20 : -20;
-  return Math.max(-19, Math.min(19, distance(state, 1) - distance(state, 0) + (state.stock[0] - state.stock[1]) * 0.18 + (state.turn === 0 ? 0.25 : -0.25)));
+  const routeScore = distance(state, 1) - distance(state, 0) + (state.stock[0] - state.stock[1]) * 0.18 + (state.turn === 0 ? 0.25 : -0.25);
+  // Monotonic compression keeps every route distinction below decisive +/-20.
+  return routeScore / (1 + Math.abs(routeScore) / 19);
 }
 export function analyze(state) {
   const sign = state.turn === 0 ? 1 : -1;
