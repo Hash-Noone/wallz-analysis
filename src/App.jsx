@@ -36,7 +36,14 @@ export default function App() {
   useEffect(() => { const refresh = event => { if (event.key === null || event.key.startsWith(STORAGE)) { setGamesState(loadGames()); if (!game.demo && (event.key === null || (event.key === `${STORAGE}:${game.id}` && event.newValue === null))) { openGame(demoGame()); showToast('This game was removed in another tab.'); } } }; window.addEventListener('storage', refresh); return () => window.removeEventListener('storage', refresh); }, [game.id]);
   useEffect(() => { if (!thinking) return; const t = setTimeout(() => { const next = { ...game, moves: [...game.moves, ranked[0].move] }; setGame(next); setCursor(next.moves.length); setGames(g => [next, ...g.filter(x => x.id !== next.id)]); }, 500); return () => clearTimeout(t); }, [thinking, game, ranked]);
   useEffect(() => { const fn = e => { if (page !== 'review' || modal || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || (mode === 'play' && !branch)) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); navigate(navCursor + (e.key === 'ArrowLeft' ? -1 : 1)); } }; window.addEventListener('keydown', fn); return () => window.removeEventListener('keydown', fn); }, [page, modal, mode, branch, navCursor, navLength]);
-  useEffect(() => { document.querySelector('.move.selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [cursor]);
+  useEffect(() => {
+    const selected = document.querySelector('.move-list .move.selected'), list = selected?.closest('.move-list');
+    if (!list?.clientHeight) return;
+    const top = selected.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+    if (top < list.scrollTop || top + selected.clientHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: Math.max(0, top - list.clientHeight / 2 + selected.clientHeight / 2), behavior: 'smooth' });
+    }
+  }, [positionCursor, mobileDetails, tab]);
   useEffect(() => {
     if (!autoplay) return;
     if (page !== 'review' || modal || (mode === 'play' && !branch) || navCursor >= navLength) { setAutoplay(false); return; }
