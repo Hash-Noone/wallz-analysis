@@ -12,6 +12,12 @@ A responsive Quoridor / Wallz review workspace called **Escape**, with a real 9Ã
 
 ## Run
 
+### Share a replay
+
+Choose **Share** next to the game title to copy a link, copy a result/replay message, or use the device share sheet when available. The link contains a complete snapshot of the current game or variation and opens at the selected move. It does not depend on the senderâ€™s browser storage or Google account. Paste an Escape link or its complete share message into **Import game** to save a local copy.
+
+Later edits do not alter an already-shared snapshot. Links include only the game title and moves, never account details. Recipients still need access to the app host (Devin sign-in for this preview). Direct Barricade/Wallz replay-link imports are not supported yet; use a game export or pasted notation instead.
+
 Requires Node.js 24 (uses built-in SQLite).
 
 ```sh
