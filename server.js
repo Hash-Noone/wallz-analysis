@@ -39,11 +39,14 @@ export function createApp({ dbPath = process.env.DATA_DIR ? resolve(process.env.
       async function body() { let size = 0; const chunks = []; for await (const c of req) { size += c.length; if (size > 128000) throw Object.assign(new Error('Game is too large.'), { status: 413 }); chunks.push(c); } try { return JSON.parse(Buffer.concat(chunks).toString()); } catch { throw Object.assign(new Error('Invalid JSON.'), { status: 400 }); } }
       if (req.method === 'POST' && url.pathname === '/api/auth/google') {
         if (!clientId) return json(503, { error: 'Google sign-in needs the app owner to configure GOOGLE_CLIENT_ID.' });
-        // Proxy addresses are shared by unrelated people. Scope this soft quota
-        // to the browser's CSRF challenge as well, never a spoofable forwarded IP.
+        // A hard service budget bounds verification work and the map even when
+        // callers rotate CSRF values. Browser quotas avoid shared-proxy lockout.
         const attemptKey = `${req.socket.remoteAddress}:${hash(csrf)}`, now = Date.now();
-        for (const [key, entry] of limits) if (entry.until < now) limits.delete(key);
-        const limit = limits.get(attemptKey) || { count: 0, until: now + 60000 }; limit.count++; limits.set(attemptKey, limit);
+        let budget = limits.get('service');
+        if (!budget || budget.until <= now) { limits.clear(); budget = { count: 0, until: now + 60000 }; limits.set('service', budget); }
+        if (budget.count >= 300) return json(429, { error: 'Sign-in is busy. Try again in a minute.' });
+        budget.count++;
+        const limit = limits.get(attemptKey) || { count: 0 }; limit.count++; limits.set(attemptKey, limit);
         if (limit.count > 30) return json(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
         const data = await body(); let payload;
         try { if (typeof data.credential !== 'string' || data.credential.length > 12000) throw new Error(); payload = await verify(data.credential); } catch { return json(401, { error: 'Google could not verify this sign-in. Please try again.' }); }

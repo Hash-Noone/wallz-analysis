@@ -32,6 +32,19 @@ test('browser sign-in quota does not lock out other users behind the same proxy'
   assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 429);
   assert.equal((await other.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 401);
 }));
+test('rotating caller-controlled challenges cannot bypass the bounded service sign-in budget', async () => {
+  let verified = 0;
+  await harness({ clientId: 'test-client', verifyToken: async () => { verified++; throw new Error('invalid'); } }, async base => {
+    const c = await client(base);
+    for (let i = 0; i < 300; i++) {
+      const csrf = i.toString(16).padStart(64, '0');
+      assert.equal((await c.call('/api/auth/google', 'POST', { credential: 'bad' }, { Cookie: `wallz_csrf=${csrf}`, 'X-CSRF-Token': csrf })).status, 401);
+    }
+    const fresh = await client(base);
+    assert.equal((await fresh.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 429);
+    assert.equal(verified, 300); assert.equal((await fetch(`${base}/api/health`)).status, 200);
+  });
+});
 test('verified accounts have isolated review shelves, validated moves, and revoked logout sessions', async () => {
   let activeNonce = '';
   await harness({ clientId: 'test-client', verifyToken: async credential => { if (credential === 'invalid') throw new Error(); return { sub: credential, email: `${credential}@gmail.com`, email_verified: true, nonce: activeNonce }; } }, async base => {
