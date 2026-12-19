@@ -26,6 +26,12 @@ test('malformed raw request targets return 400 without stopping the server', asy
   assert.equal(status, 400);
   assert.equal((await fetch(`${base}/api/health`)).status, 200);
 }));
+test('browser sign-in quota does not lock out other users behind the same proxy', async () => harness({ clientId: 'test-client', verifyToken: async () => { throw new Error('invalid'); } }, async base => {
+  const abusive = await client(base), other = await client(base);
+  for (let i = 0; i < 30; i++) assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 401);
+  assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 429);
+  assert.equal((await other.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 401);
+}));
 test('verified accounts have isolated review shelves, validated moves, and revoked logout sessions', async () => {
   let activeNonce = '';
   await harness({ clientId: 'test-client', verifyToken: async credential => { if (credential === 'invalid') throw new Error(); return { sub: credential, email: `${credential}@gmail.com`, email_verified: true, nonce: activeNonce }; } }, async base => {

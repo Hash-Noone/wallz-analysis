@@ -39,9 +39,11 @@ export function createApp({ dbPath = process.env.DATA_DIR ? resolve(process.env.
       async function body() { let size = 0; const chunks = []; for await (const c of req) { size += c.length; if (size > 128000) throw Object.assign(new Error('Game is too large.'), { status: 413 }); chunks.push(c); } try { return JSON.parse(Buffer.concat(chunks).toString()); } catch { throw Object.assign(new Error('Invalid JSON.'), { status: 400 }); } }
       if (req.method === 'POST' && url.pathname === '/api/auth/google') {
         if (!clientId) return json(503, { error: 'Google sign-in needs the app owner to configure GOOGLE_CLIENT_ID.' });
-        const ip = req.socket.remoteAddress, now = Date.now();
+        // Proxy addresses are shared by unrelated people. Scope this soft quota
+        // to the browser's CSRF challenge as well, never a spoofable forwarded IP.
+        const attemptKey = `${req.socket.remoteAddress}:${hash(csrf)}`, now = Date.now();
         for (const [key, entry] of limits) if (entry.until < now) limits.delete(key);
-        const limit = limits.get(ip) || { count: 0, until: now + 60000 }; limit.count++; limits.set(ip, limit);
+        const limit = limits.get(attemptKey) || { count: 0, until: now + 60000 }; limit.count++; limits.set(attemptKey, limit);
         if (limit.count > 30) return json(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
         const data = await body(); let payload;
         try { if (typeof data.credential !== 'string' || data.credential.length > 12000) throw new Error(); payload = await verify(data.credential); } catch { return json(401, { error: 'Google could not verify this sign-in. Please try again.' }); }
