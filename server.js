@@ -86,4 +86,4 @@ export function createApp({ dbPath = process.env.DATA_DIR ? resolve(process.env.
   server.on('close', () => db.close());
   return server;
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) createApp().listen(Number(process.env.PORT || 4173), '0.0.0.0', () => console.log(`Wallz listening on port ${process.env.PORT || 4173}`));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) createApp().listen(Number(process.env.PORT || 4173), '0.0.0.0', () => console.log(`Escape listening on port ${process.env.PORT || 4173}`));

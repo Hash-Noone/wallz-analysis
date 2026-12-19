@@ -1,6 +1,13 @@
-# Wallz — game review & analysis
+# Escape — game review & puzzles
 
-A responsive Quoridor / Wallz review workspace with a real 9×9 rules engine, move-by-move replay, a path-based evaluation graph, coaching, three candidate continuations, and independent analysis variations.
+A responsive Quoridor / Wallz review workspace called **Escape**, with a real 9×9 rules engine, move-by-move replay, a path-based evaluation graph, coaching, three candidate continuations, independent analysis variations, and six curated tactical puzzles.
+
+## Using Escape
+
+- **Game review:** use Start review / Next move, the replay arrows, or the move list. The coach, evaluation chart, and accuracy summary sit beside the board; Analysis opens candidate continuations.
+- **Import game:** use the labeled button at the top of Game review or in the main navigation. Choose a `.json` / `.txt` file or paste notation, then select Import and review. Escape exports and older version-1 Wallz JSON exports are compatible.
+- **Movement:** tap your round pawn to select it, then tap an outlined legal destination. For walls, choose Horizontal or Vertical and tap a board gap. Illegal moves, overlaps, and path-blocking walls remain prohibited.
+- **Puzzles:** choose a challenge, play its tactic, and use Hint, Show solution, or Retry. Both equivalent defensive walls and diagonal-jump solutions are accepted. Solved progress stays on this device; unavailable storage falls back to session progress.
 
 ## Run
 
@@ -61,4 +68,4 @@ Pawns use `a1`–`i9`; wall anchors use columns a–h and ranks 2–9. An H wall
 
 ## Layout
 
-Original game-review layout using Devin DS controls, a warm board, sage/terracotta pawns, a move coach, and mobile-friendly board controls. It is not an official Wallz client.
+Chess.com-inspired game-review workspace using Devin DS controls, a warm board, sage/terracotta pawns, a move coach, and mobile-friendly board controls. It is not an official Wallz client.

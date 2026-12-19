@@ -109,7 +109,7 @@ export function importGame(input) {
   let data;
   if (input.trim().startsWith('{')) { try { data = JSON.parse(input); } catch { throw new Error('Invalid JSON game file.'); } }
   else { data = { name: 'Imported game', moves: input.replace(/\d+\.(\.\.)?/g, ' ').split(/[\s,;]+/).filter(Boolean).map(parseNotation) }; }
-  if (!Array.isArray(data.moves) || (!data.moves.length && data.version !== 1) || data.moves.length > 1000) throw new Error('Provide a game with 1 to 1,000 moves, or a versioned Wallz snapshot.');
+  if (!Array.isArray(data.moves) || (!data.moves.length && data.version !== 1) || data.moves.length > 1000) throw new Error('Provide a game with 1 to 1,000 moves, or a versioned Escape snapshot.');
   const moves = data.moves.map(m => typeof m === 'string' ? parseNotation(m) : m);
   if (moves.some(m => !m || !Number.isInteger(m.x) || !Number.isInteger(m.y))) throw new Error('Each move needs valid board coordinates.');
   replay(moves);
