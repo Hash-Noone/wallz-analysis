@@ -54,3 +54,9 @@ test('coaching explains straight and diagonal pawn jumps rather than generic wal
   const s = { ...initialState(), turn: 1, pawns: [{ x: 4, y: 4 }, { x: 4, y: 3 }] };
   assert.match(explainMove(s, parseNotation('e4')), /Jump from e6 to e4/);
 });
+test('long maze route scores remain inside the immediate win/loss scores', () => {
+  const s = initialState(); s.pawns = [{ x: 0, y: 8 }, { x: 8, y: 7 }]; s.stock = [2, 2];
+  for (let row = 0; row < 4; row++) for (let x = row % 2 ? 1 : 0; x < 8; x += 2) s.walls.push({ x, y: 1 + row * 2, o: 'h' });
+  assert.equal(evaluate(s), -19); assert.ok(analyze(s)[0].score > -20);
+  assert.equal(evaluate({ ...s, turn: 1, pawns: [...s.pawns].reverse().map(p => ({ ...p, y: 8 - p.y })), walls: s.walls.map(w => ({ ...w, y: 7 - w.y })) }), 19);
+});
