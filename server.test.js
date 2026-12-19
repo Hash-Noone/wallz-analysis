@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './server.js';
+import http from 'node:http';
 async function harness(options, run) {
   const server = createApp({ dbPath: ':memory:', ...options }); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -16,6 +17,14 @@ test('unconfigured Google sign-in is explicit; anonymous storage and CSRF fail c
   assert.equal((await c.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 503);
   assert.equal((await c.call('/api/auth/logout', 'POST', {}, { 'X-CSRF-Token': 'wrong' })).status, 403);
   assert.equal((await c.call('/api/auth/logout', 'POST', {}, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+}));
+test('malformed raw request targets return 400 without stopping the server', async () => harness({}, async base => {
+  const status = await new Promise((resolve, reject) => {
+    const request = http.request(`${base}/`, { path: 'http://[' }, response => { response.resume(); resolve(response.statusCode); });
+    request.on('error', reject); request.end();
+  });
+  assert.equal(status, 400);
+  assert.equal((await fetch(`${base}/api/health`)).status, 200);
 }));
 test('verified accounts have isolated review shelves, validated moves, and revoked logout sessions', async () => {
   let activeNonce = '';

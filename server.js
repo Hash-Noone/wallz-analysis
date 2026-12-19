@@ -16,7 +16,10 @@ export function createApp({ dbPath = process.env.DATA_DIR ? resolve(process.env.
   const verify = verifyToken || (async credential => (await google.verifyIdToken({ idToken: credential, audience: clientId })).getPayload());
   const limits = new Map(), dist = resolve('dist');
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost'), api = url.pathname.startsWith('/api/');
+    let url;
+    try { url = new URL(req.url, 'http://localhost'); }
+    catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Invalid request URL.' })); return; }
+    const api = url.pathname.startsWith('/api/');
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (api) res.setHeader('Cache-Control', 'no-store');
     const json = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)); };
