@@ -29,7 +29,7 @@ test('malformed raw request targets return 400 without stopping the server', asy
 test('browser sign-in quota does not lock out other users behind the same proxy', async () => harness({ clientId: 'test-client', verifyToken: async () => { throw new Error('invalid'); } }, async base => {
   const abusive = await client(base), other = await client(base);
   for (let i = 0; i < 30; i++) assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 401);
-  assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 429);
+  for (let i = 0; i < 300; i++) assert.equal((await abusive.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 429);
   assert.equal((await other.call('/api/auth/google', 'POST', { credential: 'bad' })).status, 401);
 }));
 test('rotating caller-controlled challenges cannot bypass the bounded service sign-in budget', async () => {

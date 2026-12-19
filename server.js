@@ -44,10 +44,10 @@ export function createApp({ dbPath = process.env.DATA_DIR ? resolve(process.env.
         const attemptKey = `${req.socket.remoteAddress}:${hash(csrf)}`, now = Date.now();
         let budget = limits.get('service');
         if (!budget || budget.until <= now) { limits.clear(); budget = { count: 0, until: now + 60000 }; limits.set('service', budget); }
+        const limit = limits.get(attemptKey) || { count: 0 };
+        if (limit.count >= 30) return json(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
         if (budget.count >= 300) return json(429, { error: 'Sign-in is busy. Try again in a minute.' });
-        budget.count++;
-        const limit = limits.get(attemptKey) || { count: 0 }; limit.count++; limits.set(attemptKey, limit);
-        if (limit.count > 30) return json(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
+        budget.count++; limit.count++; limits.set(attemptKey, limit);
         const data = await body(); let payload;
         try { if (typeof data.credential !== 'string' || data.credential.length > 12000) throw new Error(); payload = await verify(data.credential); } catch { return json(401, { error: 'Google could not verify this sign-in. Please try again.' }); }
         if (!payload?.sub || !payload.email_verified || !equal(payload.nonce, csrf)) return json(401, { error: 'Invalid Google sign-in. Please try again.' });
